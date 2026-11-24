@@ -966,6 +966,43 @@ body {
   background-color: var(--bg-panel);
 }
 
+.combo-subtabs-header {
+  display: flex;
+  gap: 6px;
+  padding: 0 10px 8px;
+  border-bottom: 1px solid rgba(138,127,141,0.15);
+  margin-bottom: 6px;
+}
+.combo-subtab-btn {
+  flex: 1;
+  padding: 5px 8px;
+  border: 1px solid rgba(138,127,141,0.3);
+  border-radius: 20px;
+  background: transparent;
+  font-size: 0.72rem;
+  color: var(--accent);
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.combo-subtab-btn:hover { background: rgba(138,127,141,0.12); }
+.combo-subtab-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+.sticker-subtabs { display: flex; gap: 8px; margin-bottom: 14px; }
+.sticker-subtab-btn {
+  flex: 1;
+  padding: 7px 10px;
+  border: 1.5px solid rgba(138,127,141,0.3);
+  border-radius: 20px;
+  background: transparent;
+  font-size: 0.8rem;
+  color: var(--accent);
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.sticker-subtab-btn:hover { background: rgba(138,127,141,0.1); }
+.sticker-subtab-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+
 .sticker-grid-view {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -3739,7 +3776,15 @@ input:checked + .slider:before {
         <div class="sticker-picker-popover" id="user-sticker-picker">
           <div class="combo-tabs-header">
             <button class="combo-tab-btn active" data-tab="sticker">😊 表情库</button>
-            <button class="combo-tab-btn" data-tab="poke"> 拍一拍</button>
+            <button class="combo-tab-btn" data-tab="poke">👋 拍一拍</button>
+          </div>
+          <div class="combo-subtabs-header" id="combo-sticker-subtabs">
+            <button class="combo-subtab-btn active" data-subtab="other-sticker">对方的表情</button>
+            <button class="combo-subtab-btn" data-subtab="self-sticker">用户的表情</button>
+          </div>
+          <div class="combo-subtabs-header" id="combo-poke-subtabs" style="display:none;">
+            <button class="combo-subtab-btn active" data-subtab="other-poke">对方的拍一拍</button>
+            <button class="combo-subtab-btn" data-subtab="self-poke">用户的拍一拍</button>
           </div>
           <div class="combo-content-area" id="combo-content-area"></div>
         </div>
@@ -3787,13 +3832,24 @@ input:checked + .slider:before {
         <i class="material-icons" id="icon-stickers">expand_more</i>
       </div>
       <div class="settings-section-content collapsed" id="content-stickers">
-        <p>添加图片后，对方可以随机发送这些表情包作为回复</p>
-        <div class="sticker-preview" id="stickerPreview"><div class="sticker-item" id="addStickerPlaceholder"><div class="sticker-placeholder">+</div></div></div>
-        <input type="file" id="stickerUpload" class="hidden-file-input" accept="image/*" multiple="">
-        <button class="add-sticker-btn" id="addStickerBtn">从相册添加表情包</button>
-        <p style="font-size:0.75rem; margin-top:16px; color:#888;">
-          提示：点击表情包右上角的×可以删除。已添加 <span id="stickerCount">0</span> 个表情包
-        </p>
+        <div class="sticker-subtabs">
+          <button class="sticker-subtab-btn active" data-sticker-tab="other" onclick="switchStickerSubTab('other')">📨 对方的表情包</button>
+          <button class="sticker-subtab-btn" data-sticker-tab="self" onclick="switchStickerSubTab('self')">🙋 用户的表情包</button>
+        </div>
+        <div id="sticker-subtab-other">
+          <p style="font-size:0.8rem;color:#888;margin-bottom:10px;">添加图片后，对方可以随机发送这些表情包作为回复</p>
+          <div class="sticker-preview" id="stickerPreview"><div class="sticker-item" id="addStickerPlaceholder"><div class="sticker-placeholder">+</div></div></div>
+          <input type="file" id="stickerUpload" class="hidden-file-input" accept="image/*" multiple="">
+          <button class="add-sticker-btn" id="addStickerBtn">从相册添加表情包</button>
+          <p style="font-size:0.75rem;margin-top:16px;color:#888;">提示：点击表情包右上角的×可以删除。已添加 <span id="stickerCount">0</span> 个</p>
+        </div>
+        <div id="sticker-subtab-self" style="display:none;">
+          <p style="font-size:0.8rem;color:#888;margin-bottom:10px;">添加图片后，可在聊天框表情弹窗中选择发送</p>
+          <div class="sticker-preview" id="selfStickerPreview"><div class="sticker-item"><div class="sticker-placeholder">+</div></div></div>
+          <input type="file" id="selfStickerUpload" class="hidden-file-input" accept="image/*" multiple="">
+          <button class="add-sticker-btn" id="addSelfStickerBtn">从相册添加表情包</button>
+          <p style="font-size:0.75rem;margin-top:16px;color:#888;">提示：点击表情包右上角的×可以删除。已添加 <span id="selfStickerCount">0</span> 个</p>
+        </div>
       </div>
     </div>
     
@@ -3950,6 +4006,42 @@ input:checked + .slider:before {
               <span class="ratio-value" id="maxDelayValue">3.5秒</span>
             </div>
             <input type="range" min="0.1" max="5" step="0.1" value="3.5" class="ratio-slider" id="maxDelaySlider">
+          </div>
+          <!-- 拼字卡功能 -->
+          <div class="ratio-item" style="margin-top:8px; border-top:1px solid rgba(138,127,141,0.15); padding-top:14px;">
+            <div class="ratio-label">
+              <span>🃏 拼字卡回复</span>
+              <label class="switch" style="margin-left:auto;">
+                <input type="checkbox" id="spliceCardToggle" onchange="window.chatApp?.onSpliceCardToggle()">
+                <span class="slider"></span>
+              </label>
+            </div>
+            <p style="font-size:0.75rem; color:#999; margin:4px 0 10px;">开启后对方回复时按设定概率将多条字卡拼成一条消息发送</p>
+          </div>
+          <div id="spliceCardSettings" style="display:none;">
+            <div class="ratio-item">
+              <div class="ratio-label">
+                <span>拼字卡触发概率</span>
+                <span class="ratio-value" id="spliceCardProbValue">30%</span>
+              </div>
+              <input type="range" min="0" max="100" step="5" value="30" class="ratio-slider" id="spliceCardProbSlider"
+                     oninput="document.getElementById('spliceCardProbValue').textContent=this.value+'%'; window.chatApp?.saveSpliceCardSettings();">
+            </div>
+            <div class="ratio-item" style="flex-direction:column;align-items:flex-start;gap:6px;">
+              <span style="font-size:0.85rem;color:#5a4a5a;">拼字卡抽取条数</span>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span style="font-size:0.82rem;color:#999;">最少</span>
+                <input type="number" class="ratio-input" id="spliceCardMin" min="2" max="20" value="2"
+                       oninput="window.chatApp?.saveSpliceCardSettings()"
+                       style="width:54px;border:1px solid rgba(138,127,141,0.3);border-radius:8px;padding:4px 6px;font-size:0.85rem;background:rgba(255,255,255,0.6);">
+                <span style="color:#a99cad;font-size:0.95rem;">—</span>
+                <input type="number" class="ratio-input" id="spliceCardMax" min="2" max="20" value="5"
+                       oninput="window.chatApp?.saveSpliceCardSettings()"
+                       style="width:54px;border:1px solid rgba(138,127,141,0.3);border-radius:8px;padding:4px 6px;font-size:0.85rem;background:rgba(255,255,255,0.6);">
+                <span style="font-size:0.82rem;color:#999;">条</span>
+              </div>
+              <p style="font-size:0.72rem;color:#bbb;margin:0;">从所有未禁用分组的字卡库中随机抽取，各条之间用逗号连接</p>
+            </div>
           </div>
         </div>
       </div>
@@ -4223,37 +4315,55 @@ input:checked + .slider:before {
         <i class="material-icons" id="icon-poke">expand_more</i>
       </div>
       <div class="settings-section-content collapsed" id="content-poke">
-        <p>自定义拍一拍文案，对方将从中随机选择发送。每行一个。</p>
-        <div class="poke-controls" style="background: rgba(255,255,255,0.5); border-radius:10px; padding:16px;">
-          <div class="poke-item" style="margin-bottom:15px;">
-            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
-              <span>允许对方主动拍一拍</span>
-              <label class="switch">
-                <input type="checkbox" id="pokeEnableToggle">
-                <span class="slider"></span>
-              </label>
+        <div class="sticker-subtabs">
+          <button class="sticker-subtab-btn active" data-poke-tab="other" onclick="switchPokeSubTab('other')">👤 对方的拍一拍设置</button>
+          <button class="sticker-subtab-btn" data-poke-tab="self" onclick="switchPokeSubTab('self')">🙋 用户的拍一拍文案</button>
+        </div>
+        <!-- 对方的拍一拍设置 -->
+        <div id="poke-subtab-other">
+          <p style="font-size:0.8rem;color:#888;margin-bottom:10px;">设置对方主动拍一拍的行为及文案库，对方将从中随机选择发送。</p>
+          <div class="poke-controls" style="background:rgba(255,255,255,0.5);border-radius:10px;padding:16px;">
+            <div class="poke-item" style="margin-bottom:15px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                <span>允许对方主动拍一拍</span>
+                <label class="switch"><input type="checkbox" id="pokeEnableToggle"><span class="slider"></span></label>
+              </div>
             </div>
-          </div>
-          <div class="poke-item" style="margin-bottom:15px;">
-            <div class="ratio-label">
-              <span>主动拍一拍频率</span>
-              <span class="active-call-value" id="pokeFrequencyValue">20%</span>
+            <div class="poke-item" style="margin-bottom:15px;">
+              <div class="ratio-label">
+                <span>主动拍一拍频率</span>
+                <span class="active-call-value" id="pokeFrequencyValue">20%</span>
+              </div>
+              <input type="range" min="0" max="100" value="20" class="active-call-slider" id="pokeFrequencySlider">
             </div>
-            <input type="range" min="0" max="100" value="20" class="active-call-slider" id="pokeFrequencySlider">
-          </div>
-          <div class="poke-item">
-            <label class="communication-label">拍一拍文案库：</label>
-            <textarea class="tarot-textarea" id="pokePhrasesTextarea" placeholder="每行一个拍一拍后缀
+            <div class="poke-item">
+              <label class="communication-label">对方拍一拍文案库：</label>
+              <textarea class="tarot-textarea" id="pokePhrasesTextarea" placeholder="每行一个拍一拍后缀
 例如：
 拍了拍你
 拍了拍我的肩膀
 戳了戳我"></textarea>
-            <div class="tarot-info">
-              <span>当前文案数: <span id="pokePhraseCount">0</span></span>
+              <div class="tarot-info"><span>当前文案数: <span id="pokePhraseCount">0</span></span></div>
             </div>
           </div>
+          <button class="save-phrases-btn" id="savePokeSettingsBtn" style="margin-top:10px;">保存拍一拍设置</button>
         </div>
-        <button class="save-phrases-btn" id="savePokeSettingsBtn" style="margin-top:10px;">保存拍一拍设置</button>
+        <!-- 用户的拍一拍文案 -->
+        <div id="poke-subtab-self" style="display:none;">
+          <p style="font-size:0.8rem;color:#888;margin-bottom:10px;">设置用户可以发送的拍一拍文案，可在聊天框表情弹窗中选择使用。</p>
+          <div class="poke-controls" style="background:rgba(255,255,255,0.5);border-radius:10px;padding:16px;">
+            <div class="poke-item">
+              <label class="communication-label">用户拍一拍文案库：</label>
+              <textarea class="tarot-textarea" id="selfPokePhrasesTextarea" placeholder="每行一个拍一拍文案
+例如：
+拍了拍你
+轻轻戳了戳你
+拍了拍你的脑袋"></textarea>
+              <div class="tarot-info"><span>当前文案数: <span id="selfPokePhraseCount">0</span></span></div>
+            </div>
+          </div>
+          <button class="save-phrases-btn" id="saveSelfPokeSettingsBtn" style="margin-top:10px;">保存用户文案</button>
+        </div>
       </div>
     </div>
     <!-- ===== 拍一拍设置模块结束 ===== -->
@@ -4508,6 +4618,10 @@ class ChatDataManager {
         this.GROUP_SETTINGS_KEY = 'seven_and_wish_group_settings';
         // 新增拍一拍设置存储键
         this.POKE_SETTINGS_KEY = 'seven_and_wish_poke_settings';
+        // 用户自己的表情包存储键
+        this.SELF_STICKERS_KEY = 'seven_and_wish_self_stickers';
+        // 用户自己的拍一拍文案存储键
+        this.SELF_POKE_KEY = 'seven_and_wish_self_poke';
         // 新增信件相关存储键
 this.LETTER_CONTENT_KEY = 'seven_and_wish_letter_content';
 this.LETTER_REPLY_SCHEDULED_KEY = 'seven_and_wish_letter_reply_scheduled';
@@ -5108,6 +5222,22 @@ getAllEnabledPhrases() {
     savePokeSettings(settings) {
         return this.setStoredData(this.POKE_SETTINGS_KEY, settings);
     }
+    // ---- 用户自己的表情包 ----
+    getSelfStickers() {
+        return this.getStoredData(this.SELF_STICKERS_KEY) || [];
+    }
+    saveSelfStickers(stickers) {
+        return this.setStoredData(this.SELF_STICKERS_KEY, stickers);
+    }
+    // ---- 用户自己的拍一拍文案 ----
+    getSelfPokeSettings() {
+        return this.getStoredData(this.SELF_POKE_KEY) || {
+            phrases: ['拍了拍你', '轻轻戳了戳你', '拍了拍你的脑袋']
+        };
+    }
+    saveSelfPokeSettings(settings) {
+        return this.setStoredData(this.SELF_POKE_KEY, settings);
+    }
     // ---- 信件数据 ----
 getLetterContent() {
     return this.getStoredData(this.LETTER_CONTENT_KEY) || '';
@@ -5235,6 +5365,10 @@ class ChatApp {
             // 新增拍一拍设置
             pokeSettings: null,
             pokeTimer: null,
+            // 用户自己的表情包
+            selfStickers: null,
+            // 用户自己的拍一拍文案
+            selfPokeSettings: null,
             // 新增信件数据
             letterContent: '',
             letterReplyScheduled: null,  
@@ -5377,6 +5511,10 @@ this.appData.responsePhrases = this.dataManager.getAllEnabledPhrases();
         
         // 加载拍一拍设置
         this.appData.pokeSettings = this.dataManager.getPokeSettings();
+        // 加载用户自己的表情包
+        this.appData.selfStickers = this.dataManager.getSelfStickers();
+        // 加载用户自己的拍一拍文案
+        this.appData.selfPokeSettings = this.dataManager.getSelfPokeSettings();
         // 加载信件数据
 this.appData.letterContent = this.dataManager.getLetterContent();
 this.appData.letterReplyScheduled = this.dataManager.getLetterReplyScheduled();
@@ -5490,6 +5628,10 @@ if (this.appData.letterReplyScheduled) {
         
         // 保存拍一拍设置
         this.dataManager.savePokeSettings(this.appData.pokeSettings);
+        // 保存用户自己的表情包
+        this.dataManager.saveSelfStickers(this.appData.selfStickers || []);
+        // 保存用户自己的拍一拍文案
+        this.dataManager.saveSelfPokeSettings(this.appData.selfPokeSettings || { phrases: [] });
         // 保存信件数据
 this.dataManager.saveLetterContent(this.appData.letterContent);
 this.dataManager.saveLetterReplyScheduled(this.appData.letterReplyScheduled);
@@ -5954,8 +6096,67 @@ if (this.dataManager.savePendingLetterId) {
         addButton.innerHTML = '<div class="sticker-placeholder">+</div>';
         addButton.addEventListener('click', () => document.getElementById('stickerUpload')?.click());
         stickerPreview.appendChild(addButton);
-        
+
         this.updateStickerCount();
+        // 同步渲染用户表情包
+        this.renderSelfStickerPreview();
+    }
+
+    renderSelfStickerPreview() {
+        const preview = document.getElementById('selfStickerPreview');
+        if (!preview) return;
+        preview.innerHTML = '';
+        if (this.appData.selfStickers) {
+            this.appData.selfStickers.forEach(sticker => {
+                const item = document.createElement('div');
+                item.className = 'sticker-item';
+                item.innerHTML = `<img src="${sticker.data}" alt="表情包"><button class="delete-sticker" data-id="${sticker.id}">×</button>`;
+                item.querySelector('.delete-sticker').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const id = sticker.id;
+                    if (!confirm('确定删除这个表情包吗？')) return;
+                    this.appData.selfStickers = this.appData.selfStickers.filter(s => s.id !== id);
+                    this.renderSelfStickerPreview();
+                    this.saveAllData();
+                    this.showNotification('用户表情包已删除');
+                });
+                preview.appendChild(item);
+            });
+        }
+        const addBtn = document.createElement('div');
+        addBtn.className = 'sticker-item';
+        addBtn.innerHTML = '<div class="sticker-placeholder">+</div>';
+        addBtn.addEventListener('click', () => document.getElementById('selfStickerUpload')?.click());
+        preview.appendChild(addBtn);
+        const countEl = document.getElementById('selfStickerCount');
+        if (countEl) countEl.textContent = this.appData.selfStickers?.length || 0;
+    }
+
+    handleSelfStickerUpload(e) {
+        const files = e.target.files;
+        if (!files || files.length === 0) return;
+
+        for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+
+            this.compressImage(file, { maxWidth: 200, maxHeight: 200, quality: 0.6 })
+                .then(compressedDataUrl => {
+                    const stickerData = {
+                        id: Date.now() + i + Math.random().toString(36).substr(2, 4),
+                        data: compressedDataUrl,
+                        name: file.name
+                    };
+
+                    if (!this.appData.selfStickers) this.appData.selfStickers = [];
+                    this.appData.selfStickers.push(stickerData);
+
+                    this.renderSelfStickerPreview();
+                    this.saveAllData();
+                    this.showNotification(`已添加用户表情包: ${file.name}`);
+                });
+        }
+
+        e.target.value = '';
     }
     
     /**
@@ -6586,6 +6787,24 @@ if (maxDelayValue && this.appData.sendSettings) {
     const maxDelayInMinutes = Math.min((this.appData.sendSettings.maxReplyDelay || 300) / 60, 5);
     maxDelayValue.textContent = `${maxDelayInMinutes.toFixed(1)}分钟`;
 }
+
+        // 拼字卡设置初始化
+        const spliceEnabled = this.appData.sendSettings?.spliceCardEnabled || false;
+        const spliceProb    = this.appData.sendSettings?.spliceCardProb ?? 30;
+        const spliceMin     = this.appData.sendSettings?.spliceCardMin ?? 2;
+        const spliceMax     = this.appData.sendSettings?.spliceCardMax ?? 5;
+        const spliceToggle  = document.getElementById('spliceCardToggle');
+        const splicePanel   = document.getElementById('spliceCardSettings');
+        if (spliceToggle) spliceToggle.checked = spliceEnabled;
+        if (splicePanel)  splicePanel.style.display = spliceEnabled ? '' : 'none';
+        const spliceSlider = document.getElementById('spliceCardProbSlider');
+        const spliceVal    = document.getElementById('spliceCardProbValue');
+        if (spliceSlider) spliceSlider.value = spliceProb;
+        if (spliceVal)    spliceVal.textContent = `${spliceProb}%`;
+        const spliceMinEl = document.getElementById('spliceCardMin');
+        const spliceMaxEl = document.getElementById('spliceCardMax');
+        if (spliceMinEl) spliceMinEl.value = spliceMin;
+        if (spliceMaxEl) spliceMaxEl.value = spliceMax;
     }
     
     initAppearanceSettingsUI() {
@@ -7036,7 +7255,37 @@ const delay = minDelay + Math.random() * (maxDelay - minDelay);
             const index = this.appData.readNoReplyMessageIds.indexOf(messageId);
             if (index > -1) this.appData.readNoReplyMessageIds.splice(index, 1);
         }
-        
+
+        // 拼字卡：触发则只发拼字卡，不再发普通回复（互斥）
+        const spliceEnabled = this.appData.sendSettings?.spliceCardEnabled === true;
+        const spliceProb    = (this.appData.sendSettings?.spliceCardProb ?? 30) / 100;
+        if (spliceEnabled && Math.random() < spliceProb) {
+            const spliceText = this.buildSpliceCardText();
+            if (spliceText) {
+                let groupMember = null;
+                if (this.appData.groupSettings?.enabled && this.appData.groupSettings.members?.length > 0) {
+                    const m = this.appData.groupSettings.members[Math.floor(Math.random() * this.appData.groupSettings.members.length)];
+                    groupMember = { name: m.name, avatar: m.avatar || null };
+                }
+                const spliceMsg = {
+                    id: this.dataManager.generateMessageId(),
+                    isSticker: false,
+                    text: spliceText,
+                    sender: 'other',
+                    time: this.getCurrentTime(),
+                    read: true,
+                    groupMember
+                };
+                this.appData.messages.push(spliceMsg);
+                this.renderMessages();
+                this.showNotification('对方发来了拼字卡消息');
+                this.appData.waitingForReply = false;
+                this.saveAllData();
+                return; // 拼字卡触发后直接返回，不再发普通回复
+            }
+            // buildSpliceCardText 返回 null（词条库空）则降级走正常回复
+        }
+
         const messageCount = Math.floor(Math.random() * (this.appData.sendSettings?.maxMessageCount || 3)) + 1;
         const totalRatio = (this.appData.sendSettings?.stickerRatio || 50) + (this.appData.sendSettings?.phraseRatio || 50);
         const stickerProbability = (this.appData.sendSettings?.stickerRatio || 50) / totalRatio;
@@ -8622,7 +8871,8 @@ const delay = minDelay + Math.random() * (maxDelay - minDelay);
             messages: this.appData.messages,
             phraseGroups: this.appData.phraseGroups,
             stickers: this.appData.stickers,
-            sendSettings: this.appData.sendSettings,
+            selfStickers: this.appData.selfStickers || [],           // 用户自己的表情包
+            sendSettings: this.appData.sendSettings,                // 含拼字卡设置
             appearanceSettings: this.appData.appearanceSettings,
             backgroundSettings: this.appData.backgroundSettings,
             tarotSettings: this.appData.tarotSettings,
@@ -8630,6 +8880,7 @@ const delay = minDelay + Math.random() * (maxDelay - minDelay);
             groupSettings: this.appData.groupSettings,
             musicSettings: this.appData.musicSettings,
             pokeSettings: this.appData.pokeSettings, // 新增拍一拍设置
+            selfPokeSettings: this.appData.selfPokeSettings || { phrases: [] }, // 用户自己的拍一拍文案
             drawnCards: Array.from(this.appData.drawnCards || []),
             loveDays: this.appData.loveDays,
             readNoReplyMessageIds: this.appData.readNoReplyMessageIds,
@@ -8735,7 +8986,13 @@ if (importAllBtn) {
                         
                         // 表情包
                         if (backup.appData.stickers) this.appData.stickers = backup.appData.stickers;
-                        
+
+                        // 用户自己的表情包
+                        if (backup.appData.selfStickers) {
+                            this.appData.selfStickers = backup.appData.selfStickers;
+                            this.dataManager.saveSelfStickers(this.appData.selfStickers);
+                        }
+
                         // 发送设置
                         if (backup.appData.sendSettings) this.appData.sendSettings = backup.appData.sendSettings;
                         
@@ -8764,7 +9021,13 @@ if (importAllBtn) {
                         
                         // 拍一拍设置
                         if (backup.appData.pokeSettings) this.appData.pokeSettings = backup.appData.pokeSettings;
-                        
+
+                        // 用户自己的拍一拍文案
+                        if (backup.appData.selfPokeSettings) {
+                            this.appData.selfPokeSettings = backup.appData.selfPokeSettings;
+                            this.dataManager.saveSelfPokeSettings(this.appData.selfPokeSettings);
+                        }
+
                         // 恋爱天数
                         if (backup.appData.loveDays) this.appData.loveDays = backup.appData.loveDays;
                         
@@ -8935,6 +9198,14 @@ if (importAllBtn) {
         if (addStickerBtn && stickerUpload) {
             addStickerBtn.addEventListener('click', () => stickerUpload.click());
             stickerUpload.addEventListener('change', (e) => this.handleStickerUpload(e));
+        }
+
+        // 用户自己的表情包上传
+        const addSelfStickerBtn = document.getElementById('addSelfStickerBtn');
+        const selfStickerUpload = document.getElementById('selfStickerUpload');
+        if (addSelfStickerBtn && selfStickerUpload) {
+            addSelfStickerBtn.addEventListener('click', () => selfStickerUpload.click());
+            selfStickerUpload.addEventListener('change', (e) => this.handleSelfStickerUpload(e));
         }
         
         // 词条分组相关事件
@@ -9252,6 +9523,16 @@ if (maxDelaySlider) {
         const savePokeBtn = document.getElementById('savePokeSettingsBtn');
         if (savePokeBtn) {
             savePokeBtn.addEventListener('click', () => this.savePokeSettings());
+        }
+        // 用户自己的拍一拍文案
+        const saveSelfPokeBtn = document.getElementById('saveSelfPokeSettingsBtn');
+        if (saveSelfPokeBtn) saveSelfPokeBtn.addEventListener('click', () => this.saveSelfPokeSettings());
+        const selfPokeTextarea = document.getElementById('selfPokePhrasesTextarea');
+        if (selfPokeTextarea) {
+            selfPokeTextarea.addEventListener('input', () => {
+                const countSpan = document.getElementById('selfPokePhraseCount');
+                if (countSpan) countSpan.textContent = selfPokeTextarea.value.trim().split('\n').filter(l=>l.trim()).length;
+            });
         }
         // ===== 新增：写信收信标签切换 =====
 const letterTabWrite = document.getElementById('letterTabWrite');
@@ -10189,7 +10470,7 @@ self.addEventListener('notificationclick', e => {
             e.stopPropagation();
             if (picker.style.display === 'none' || !picker.style.display) {
                 picker.style.display = 'flex';
-                this.renderStickerPickerContent(); // 每次打开都重新渲染
+                this._renderPickerByState();
             } else {
                 picker.style.display = 'none';
             }
@@ -10202,82 +10483,116 @@ self.addEventListener('notificationclick', e => {
             }
         });
 
-        // 处理选项卡切换
-        const tabs = picker.querySelectorAll('.combo-tab-btn');
-        tabs.forEach(btn => {
+        // 默认选中状态
+        this._pickerMainTab = 'sticker';
+        this._pickerStickerSub = 'other';
+        this._pickerPokeSub = 'other';
+
+        // 主标签切换
+        const mainTabs = picker.querySelectorAll('.combo-tab-btn');
+        mainTabs.forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
-                tabs.forEach(b => b.classList.remove('active'));
+                mainTabs.forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
-                const tab = btn.dataset.tab;
-                if (tab === 'sticker') {
-                    this.renderStickerPickerContent();
-                } else {
-                    // 拍一拍功能
-                    this.renderPokeTabContent();
-                }
+                this._pickerMainTab = btn.dataset.tab;
+                const stickerSubBar = document.getElementById('combo-sticker-subtabs');
+                const pokeSubBar = document.getElementById('combo-poke-subtabs');
+                if (stickerSubBar) stickerSubBar.style.display = this._pickerMainTab === 'sticker' ? 'flex' : 'none';
+                if (pokeSubBar) pokeSubBar.style.display = this._pickerMainTab === 'poke' ? 'flex' : 'none';
+                this._renderPickerByState();
+            });
+        });
+
+        // 表情库子标签切换
+        const stickerSubBtns = picker.querySelectorAll('#combo-sticker-subtabs .combo-subtab-btn');
+        stickerSubBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                stickerSubBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                this._pickerStickerSub = btn.dataset.subtab === 'self-sticker' ? 'self' : 'other';
+                this._renderPickerByState();
+            });
+        });
+
+        // 拍一拍子标签切换
+        const pokeSubBtns = picker.querySelectorAll('#combo-poke-subtabs .combo-subtab-btn');
+        pokeSubBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                pokeSubBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                this._pickerPokeSub = btn.dataset.subtab === 'self-poke' ? 'self' : 'other';
+                this._renderPickerByState();
             });
         });
     }
 
-    renderStickerPickerContent() {
+    _renderPickerByState() {
+        if (this._pickerMainTab === 'sticker') {
+            this.renderStickerPickerContent(this._pickerStickerSub);
+        } else {
+            this.renderPokeTabContent(this._pickerPokeSub);
+        }
+    }
+
+    renderStickerPickerContent(who = 'other') {
         const area = document.getElementById('combo-content-area');
         if (!area) return;
-        const stickers = this.appData.stickers || [];
+        const stickers = who === 'self' ? (this.appData.selfStickers || []) : (this.appData.stickers || []);
+        const hint = who === 'self'
+            ? '暂无表情包，请先在"设置 → 表情包库 → 用户的表情包"中上传'
+            : '暂无表情包，请先在"设置 → 表情包库 → 对方的表情包"中上传';
         if (stickers.length === 0) {
-            area.innerHTML = '<div style="padding:20px; text-align:center; color:var(--text);">暂无表情包，请先在“设置 → 表情包库”中上传</div>';
+            area.innerHTML = `<div style="padding:20px;text-align:center;color:var(--text);font-size:0.82rem;">${hint}</div>`;
             return;
         }
-
         let html = '<div class="sticker-grid-view">';
         stickers.forEach((sticker, index) => {
-            html += `<div class="sticker-grid-item" data-index="${index}">
-                        <img src="${sticker.data}" alt="表情包">
-                     </div>`;
+            html += `<div class="sticker-grid-item" data-index="${index}" data-who="${who}"><img src="${sticker.data}" alt="表情包"></div>`;
         });
         html += '</div>';
         area.innerHTML = html;
-
-        // 绑定点击事件
         area.querySelectorAll('.sticker-grid-item').forEach(item => {
             item.addEventListener('click', (e) => {
                 e.stopPropagation();
-                const index = item.dataset.index;
-                const sticker = this.appData.stickers[index];
+                const stickerList = item.dataset.who === 'self' ? this.appData.selfStickers : this.appData.stickers;
+                const sticker = stickerList[item.dataset.index];
                 if (sticker) {
                     this.sendStickerMessage(sticker.data);
-                    document.getElementById('user-sticker-picker').style.display = 'none'; // 发送后关闭
+                    document.getElementById('user-sticker-picker').style.display = 'none';
                 }
             });
         });
     }
 
-    renderPokeTabContent() {
+    renderPokeTabContent(who = 'other') {
         const area = document.getElementById('combo-content-area');
         if (!area) return;
-        const phrases = this.appData.pokeSettings?.phrases || ["拍了拍你"];
+        const phrases = who === 'self'
+            ? (this.appData.selfPokeSettings?.phrases || [])
+            : (this.appData.pokeSettings?.phrases || ['拍了拍你']);
+        const hint = who === 'self'
+            ? '暂无文案，请先在"设置 → 拍一拍 → 用户的拍一拍文案"中添加'
+            : '暂无文案，请先在"设置 → 拍一拍 → 对方的拍一拍设置"中添加';
         if (phrases.length === 0) {
-            area.innerHTML = '<div style="padding:20px; text-align:center; color:var(--text);">暂无拍一拍文案，请先在设置中添加</div>';
+            area.innerHTML = `<div style="padding:20px;text-align:center;color:var(--text);font-size:0.82rem;">${hint}</div>`;
             return;
         }
-
-        let html = '<div style="display:grid; grid-template-columns:repeat(2,1fr); gap:10px;">';
+        let html = '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:4px;">';
         phrases.forEach((phrase, index) => {
-            html += `<div class="sticker-grid-item" data-poke-index="${index}" style="aspect-ratio:auto; padding:12px; text-align:center; background:var(--accent-light); color:white;">
-                        ${phrase}
-                     </div>`;
+            html += `<div class="sticker-grid-item" data-poke-index="${index}"
+                style="aspect-ratio:auto;padding:12px;text-align:center;background:var(--accent-light);color:white;border-radius:10px;cursor:pointer;">${phrase}</div>`;
         });
         html += '</div>';
         area.innerHTML = html;
-
-        // 绑定点击事件
         area.querySelectorAll('[data-poke-index]').forEach(item => {
             item.addEventListener('click', (e) => {
                 e.stopPropagation();
-                const index = item.dataset.pokeIndex;
-                const suffix = phrases[index];
+                const suffix = phrases[item.dataset.pokeIndex];
                 this.sendPokeMessage('self', suffix);
-                document.getElementById('user-sticker-picker').style.display = 'none'; // 发送后关闭
+                document.getElementById('user-sticker-picker').style.display = 'none';
             });
         });
     }
@@ -10358,6 +10673,15 @@ const delay = minDelay + Math.random() * (maxDelay - minDelay);
             textarea.value = (this.appData.pokeSettings.phrases || []).join('\n');
             this.updatePokePhraseCount();
         }
+        // 渲染用户自己的拍一拍文案
+        const selfTextarea = document.getElementById('selfPokePhrasesTextarea');
+        const selfCount = document.getElementById('selfPokePhraseCount');
+        if (selfTextarea && this.appData.selfPokeSettings) {
+            selfTextarea.value = (this.appData.selfPokeSettings.phrases || []).join('\n');
+        }
+        if (selfCount && this.appData.selfPokeSettings) {
+            selfCount.textContent = (this.appData.selfPokeSettings.phrases || []).length;
+        }
     }
 
     updatePokePhraseCount() {
@@ -10393,6 +10717,53 @@ const delay = minDelay + Math.random() * (maxDelay - minDelay);
     // 添加这一行调试日志
     console.log('拍一拍设置已保存:', this.appData.pokeSettings);
 }
+
+    saveSelfPokeSettings() {
+        const textarea = document.getElementById('selfPokePhrasesTextarea');
+        const countSpan = document.getElementById('selfPokePhraseCount');
+        if (!this.appData.selfPokeSettings) this.appData.selfPokeSettings = { phrases: [] };
+        const text = textarea?.value.trim();
+        const phrases = text ? text.split('\n').map(p => p.trim()).filter(p => p) : [];
+        this.appData.selfPokeSettings.phrases = phrases;
+        this.saveAllData();
+        this.showNotification('用户拍一拍文案已保存');
+        if (countSpan) countSpan.textContent = phrases.length;
+    }
+
+    // 拼字卡：开关切换
+    onSpliceCardToggle() {
+        const toggle = document.getElementById('spliceCardToggle');
+        const panel  = document.getElementById('spliceCardSettings');
+        if (!this.appData.sendSettings) this.appData.sendSettings = {};
+        this.appData.sendSettings.spliceCardEnabled = toggle?.checked || false;
+        if (panel) panel.style.display = this.appData.sendSettings.spliceCardEnabled ? '' : 'none';
+        this.saveAllData();
+    }
+
+    // 拼字卡：保存概率/条数
+    saveSpliceCardSettings() {
+        if (!this.appData.sendSettings) this.appData.sendSettings = {};
+        const prob   = parseInt(document.getElementById('spliceCardProbSlider')?.value) || 30;
+        const minVal = Math.max(2, parseInt(document.getElementById('spliceCardMin')?.value) || 2);
+        const maxVal = Math.max(minVal, parseInt(document.getElementById('spliceCardMax')?.value) || 5);
+        this.appData.sendSettings.spliceCardProb = prob;
+        this.appData.sendSettings.spliceCardMin  = minVal;
+        this.appData.sendSettings.spliceCardMax  = maxVal;
+        this.saveAllData();
+    }
+
+    // 拼字卡：从所有未禁用分组中随机抽 n 条，逗号拼接
+    buildSpliceCardText() {
+        // 直接使用 ChatApp 中已加载的 responsePhrases（包含所有未禁用分组词条）
+        const phrases = this.appData.responsePhrases || [];
+        if (phrases.length === 0) return null;
+        const minC = Math.max(2, this.appData.sendSettings?.spliceCardMin ?? 2);
+        const maxC = Math.max(minC, this.appData.sendSettings?.spliceCardMax ?? 5);
+        const count = Math.floor(Math.random() * (maxC - minC + 1)) + minC;
+        const shuffled = [...phrases].sort(() => Math.random() - 0.5);
+        const picked = shuffled.slice(0, Math.min(count, shuffled.length));
+        return picked.join('，');
+    }
 // ========================
 // 新增：写信收信功能
 // ========================
@@ -11082,6 +11453,30 @@ function toggleSection(sectionId) {
         header.classList.toggle('collapsed');
         icon.textContent = content.classList.contains('collapsed') ? 'expand_more' : 'expand_less';
     }
+}
+
+// ========================
+// 全局子页签切换函数
+// ========================
+function switchStickerSubTab(tab) {
+    const otherPanel = document.getElementById('sticker-subtab-other');
+    const selfPanel  = document.getElementById('sticker-subtab-self');
+    if (!otherPanel || !selfPanel) return;
+    otherPanel.style.display = tab === 'self' ? 'none' : '';
+    selfPanel.style.display  = tab === 'self' ? '' : 'none';
+    if (tab === 'self') window.chatApp?.renderSelfStickerPreview();
+    document.querySelectorAll('.sticker-subtabs .sticker-subtab-btn[data-sticker-tab]')
+        .forEach(b => b.classList.toggle('active', b.dataset.stickerTab === tab));
+}
+
+function switchPokeSubTab(tab) {
+    const otherPanel = document.getElementById('poke-subtab-other');
+    const selfPanel  = document.getElementById('poke-subtab-self');
+    if (!otherPanel || !selfPanel) return;
+    otherPanel.style.display = tab === 'self' ? 'none' : '';
+    selfPanel.style.display  = tab === 'self' ? '' : 'none';
+    document.querySelectorAll('.sticker-subtabs .sticker-subtab-btn[data-poke-tab]')
+        .forEach(b => b.classList.toggle('active', b.dataset.pokeTab === tab));
 }
 
 // ========================
