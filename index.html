@@ -1107,7 +1107,7 @@ body {
 .settings-content-vertical {
   flex: 1;
   overflow-y: auto;
-  padding: 20px;
+  padding: 100px 20px 20px; /* 顶部留白避开绝对定位的设置头部（80px），否则宫格第一行被遮住无法上滑 */
   box-sizing: border-box;
   scrollbar-width: thin;
 }
